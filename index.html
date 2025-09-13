@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestão de Cheias - Precipitação em Tempo Real</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: #0a1929;
+            color: #e0e0e0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(to right, #001e3c, #003367);
+            color: white;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #004b87;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo-icon {
+            font-size: 2rem;
+            color: #00b4ff;
+        }
+        
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        
+        .control-panel {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            background: #005792;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            background: #0073b0;
+            transform: translateY(-2px);
+        }
+        
+        .btn-alert {
+            background: #d9534f;
+        }
+        
+        .btn-alert:hover {
+            background: #c9302c;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .map-container {
+            background: #001e3c;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+        
+        .map-header {
+            padding: 15px 20px;
+            background: #002b53;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #004b87;
+        }
+        
+        .map-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #00b4ff;
+        }
+        
+        .map-time {
+            font-size: 1rem;
+            color: #8ecfff;
+        }
+        
+        .map-content {
+            height: 600px;
+            position: relative;
+            overflow: hidden;
+            background: #002b53;
+        }
+        
+        /* Simulação de mapa com áreas de precipitação */
+        .map-area {
+            position: absolute;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.7;
+            transition: all 0.5s ease;
+        }
+        
+        .precipitation-1 {
+            width: 120px;
+            height: 120px;
+            background: rgba(0, 180, 255, 0.3);
+            box-shadow: 0 0 20px rgba(0, 180, 255, 0.5);
+            top: 30%;
+            left: 30%;
+        }
+        
+        .precipitation-2 {
+            width: 180px;
+            height: 180px;
+            background: rgba(30, 120, 255, 0.4);
+            box-shadow: 0 0 25px rgba(30, 120, 255, 0.6);
+            top: 50%;
+            left: 60%;
+        }
+        
+        .precipitation-3 {
+            width: 220px;
+            height: 220px;
+            background: rgba(0, 80, 255, 0.5);
+            box-shadow: 0 0 30px rgba(0, 80, 255, 0.7);
+            top: 65%;
+            left: 40%;
+        }
+        
+        .precipitation-4 {
+            width: 150px;
+            height: 150px;
+            background: rgba(0, 180, 255, 0.4);
+            box-shadow: 0 0 22px rgba(0, 180, 255, 0.6);
+            top: 40%;
+            left: 70%;
+        }
+        
+        .city-marker {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px #ff6b6b;
+        }
+        
+        .city-label {
+            position: absolute;
+            color: white;
+            font-size: 0.9rem;
+            transform: translate(-50%, 10px);
+            white-space: nowrap;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
+        }
+        
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .panel {
+            background: #001e3c;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .panel-header {
+            padding: 15px 20px;
+            background: #002b53;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #00b4ff;
+            border-bottom: 1px solid #004b87;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .panel-content {
+            padding: 20px;
+        }
+        
+        .data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .data-item {
+            background: #002b53;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .data-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #00b4ff;
+            margin-bottom: 5px;
+        }
+        
+        .data-label {
+            font-size: 0.9rem;
+            color: #8ecfff;
+        }
+        
+        .alert-list {
+            list-style: none;
+        }
+        
+        .alert-item {
+            padding: 12px 15px;
+            background: #002b53;
+            border-left: 4px solid #00b4ff;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .alert-item.critical {
+            border-left-color: #d9534f;
+        }
+        
+        .alert-icon {
+            font-size: 1.2rem;
+        }
+        
+        .alert-text {
+            flex: 1;
+            font-size: 0.95rem;
+        }
+        
+        .alert-time {
+            font-size: 0.8rem;
+            color: #8ecfff;
+        }
+        
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+        
+        .legend-label {
+            font-size: 0.9rem;
+            color: #8ecfff;
+        }
+        
+        .status-indicators {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #004b87;
+        }
+        
+        .status-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-bottom: 5px;
+        }
+        
+        .status-dot.active {
+            background: #5cb85c;
+            box-shadow: 0 0 8px #5cb85c;
+        }
+        
+        .status-dot.inactive {
+            background: #d9534f;
+            box-shadow: 0 0 8px #d9534f;
+        }
+        
+        .status-label {
+            font-size: 0.8rem;
+            color: #8ecfff;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            color: #8ecfff;
+            font-size: 0.9rem;
+            border-top: 1px solid #004b87;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-cloud-showers-heavy"></i></div>
+                <div class="logo-text">Sistema de Gestão de Cheias</div>
+            </div>
+            <div class="control-panel">
+                <button class="btn"><i class="fas fa-sync-alt"></i> Atualizar</button>
+                <button class="btn"><i class="fas fa-download"></i> Exportar Dados</button>
+                <button class="btn btn-alert"><i class="fas fa-bell"></i> Alertas (3)</button>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <div class="map-container">
+                <div class="map-header">
+                    <div class="map-title">Monitoramento de Precipitação em Tempo Real</div>
+                    <div class="map-time" id="current-time">Atualizando: 26/02/2019 14:00:00</div>
+                </div>
+                <div class="map-content">
+                    <!-- Áreas de precipitação simuladas -->
+                    <div class="map-area precipitation-1" data-intensity="15"></div>
+                    <div class="map-area precipitation-2" data-intensity="28"></div>
+                    <div class="map-area precipitation-3" data-intensity="42"></div>
+                    <div class="map-area precipitation-4" data-intensity="22"></div>
+                    
+                    <!-- Marcadores de cidades -->
+                    <div class="city-marker" style="top: 30%; left: 30%;"></div>
+                    <div class="city-label" style="top: 30%; left: 30%;">Lusaka</div>
+                    
+                    <div class="city-marker" style="top: 45%; left: 45%;"></div>
+                    <div class="city-label" style="top: 45%; left: 45%;">Blantyre</div>
+                    
+                    <div class="city-marker" style="top: 55%; left: 55%;"></div>
+                    <div class="city-label" style="top: 55%; left: 55%;">Harare</div>
+                    
+                    <div class="city-marker" style="top: 70%; left: 70%;"></div>
+                    <div class="city-label" style="top: 70%; left: 70%;">Beira</div>
+                    
+                    <div class="city-marker" style="top: 75%; left: 40%;"></div>
+                    <div class="city-label" style="top: 75%; left: 40%;">Maputo</div>
+                </div>
+            </div>
+            
+            <div class="sidebar">
+                <div class="panel">
+                    <div class="panel-header">
+                        <i class="fas fa-chart-bar"></i> Dados de Precipitação
+                    </div>
+                    <div class="panel-content">
+                        <div class="data-grid">
+                            <div class="data-item">
+                                <div class="data-value" id="precip-now">18.5</div>
+                                <div class="data-label">mm/h (atual)</div>
+                            </div>
+                            <div class="data-item">
+                                <div class="data-value" id="precip-max">42.3</div>
+                                <div class="data-label">mm/h (máx)</div>
+                            </div>
+                            <div class="data-item">
+                                <div class="data-value" id="precip-acc">126.7</div>
+                                <div class="data-label">mm (acumulado)</div>
+                            </div>
+                            <div class="data-item">
+                                <div class="data-value" id="precip-forecast">32.8</div>
+                                <div class="data-label">mm/h (previsão)</div>
+                            </div>
+                        </div>
+                        
+                        <div class="legend">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: rgba(0, 180, 255, 0.3);"></div>
+                                <div class="legend-label">Leve (0-15 mm/h)</div>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: rgba(30, 120, 255, 0.4);"></div>
+                                <div class="legend-label">Moderada (15-30 mm/h)</div>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: rgba(0, 80, 255, 0.5);"></div>
+                                <div class="legend-label">Forte (30+ mm/h)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-header">
+                        <i class="fas fa-exclamation-triangle"></i> Alertas e Avisos
+                    </div>
+                    <div class="panel-content">
+                        <ul class="alert-list">
+                            <li class="alert-item critical">
+                                <div class="alert-icon"><i class="fas fa-radiation"></i></div>
+                                <div class="alert-text">Alerta de cheia - Rio Buzi (nível crítico)</div>
+                                <div class="alert-time">14:05</div>
+                            </li>
+                            <li class="alert-item">
+                                <div class="alert-icon"><i class="fas fa-water"></i></div>
+                                <div class="alert-text">Precipitação intensa prevista para Beira</div>
+                                <div class="alert-time">13:45</div>
+                            </li>
+                            <li class="alert-item">
+                                <div class="alert-icon"><i class="fas fa-house-flood-water"></i></div>
+                                <div class="alert-text">Risco de inundação em áreas baixas de Maputo</div>
+                                <div class="alert-time">13:20</div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-header">
+                        <i class="fas fa-satellite"></i> Status do Sistema
+                    </div>
+                    <div class="panel-content">
+                        <div class="status-indicators">
+                            <div class="status-item">
+                                <div class="status-dot active"></div>
+                                <div class="status-label">Radar</div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-dot active"></div>
+                                <div class="status-label">Satélite</div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-dot active"></div>
+                                <div class="status-label">Sensores</div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-dot inactive"></div>
+                                <div class="status-label">Estação #4</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            Sistema de Gestão de Cheias - Monitoramento em Tempo Real | Dados atualizados a cada 5 minutos
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Atualizar relógio
+            function updateClock() {
+                const now = new Date();
+                const dateTimeStr = now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR');
+                document.getElementById('current-time').textContent = 'Atualizando: ' + dateTimeStr;
+            }
+            
+            updateClock();
+            setInterval(updateClock, 1000);
+            
+            // Simular dados dinâmicos de precipitação
+            function simulateData() {
+                // Gerar valores aleatórios para simular mudanças nos dados
+                const precipNow = (15 + Math.random() * 30).toFixed(1);
+                const precipMax = (35 + Math.random() * 15).toFixed(1);
+                const precipAcc = (120 + Math.random() * 20).toFixed(1);
+                const precipForecast = (25 + Math.random() * 20).toFixed(1);
+                
+                // Atualizar os valores na interface
+                document.getElementById('precip-now').textContent = precipNow;
+                document.getElementById('precip-max').textContent = precipMax;
+                document.getElementById('precip-acc').textContent = precipAcc;
+                document.getElementById('precip-forecast').textContent = precipForecast;
+                
+                // Animar as áreas de precipitação
+                const areas = document.querySelectorAll('.map-area');
+                areas.forEach(area => {
+                    const intensity = parseFloat(area.getAttribute('data-intensity'));
+                    const newIntensity = intensity + (Math.random() * 10 - 5);
+                    area.setAttribute('data-intensity', newIntensity.toFixed(1));
+                    
+                    // Ajustar o tamanho com base na intensidade
+                    const newSize = 100 + newIntensity * 3;
+                    area.style.width = newSize + 'px';
+                    area.style.height = newSize + 'px';
+                    
+                    // Ajustar a opacidade com base na intensidade
+                    const opacity = 0.3 + (newIntensity / 100);
+                    area.style.opacity = opacity;
+                });
+            }
+            
+            // Iniciar simulação e atualizar a cada 5 segundos
+            simulateData();
+            setInterval(simulateData, 5000);
+            
+            // Adicionar interatividade aos botões
+            const buttons = document.querySelectorAll('.btn');
+            buttons.forEach(button => {
+                button.addEventListener('click', function() {
+                    this.classList.add('clicked');
+                    setTimeout(() => {
+                        this.classList.remove('clicked');
+                    }, 300);
+                    
+                    // Simular ação de exportação
+                    if (this.textContent.includes('Exportar')) {
+                        alert('Dados exportados com sucesso!');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
